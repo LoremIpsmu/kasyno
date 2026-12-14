@@ -5,7 +5,7 @@
 
 ## O projekcie
 
-To prosta aplikacja szkolna, w której można zagrać w rzut kostką za wirtualne tokeny. Tokeny nie są pieniędzmi: nie można ich kupić, sprzedać ani wymienić na prawdziwą nagrodę. Każde nowe konto dostaje 100 tokenów testowych.
+To prosta aplikacja, w której można zagrać w rzut kostką za wirtualne tokeny. Tokeny nie są pieniędzmi: nie można ich kupić, sprzedać ani wymienić na prawdziwą nagrodę. Każde nowe konto dostaje 100 tokenów testowych.
 
 Użytkownik może założyć konto, zalogować się, sprawdzić saldo, zagrać i zobaczyć swoje ostatnie rundy. Przy stawce od 1 do 25 tokenów wygrana jest wtedy, gdy kostka pokaże 6. W takim przypadku konto otrzymuje 5 razy stawkę, razem ze zwrotem postawionych tokenów.
 

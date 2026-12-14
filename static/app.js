@@ -77,14 +77,15 @@ document.querySelector("#show-register").addEventListener("click", () => {
 for (const [formId, route] of [["login-form", "/api/login"], ["register-form", "/api/register"]]) {
   document.querySelector(`#${formId}`).addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!event.currentTarget.reportValidity()) return;
-    const fields = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const fields = new FormData(form);
     try {
       const account = await request(route, {
         username: fields.get("username"),
         password: fields.get("password"),
       });
-      event.currentTarget.reset();
+      form.reset();
       showGame(account);
     } catch (error) {
       showMessage(authMessage, error.message, true);
