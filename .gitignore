@@ -1,0 +1,19 @@
+# Lokalne i poufne pliki
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+
+# Zależności i wynik budowania (na przyszłość)
+node_modules/
+dist/
+build/
+coverage/
+
+# Edytory i system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
