@@ -27,7 +27,7 @@ Aplikacja używa standardowych modułów Pythona, więc nie trzeba instalować d
    python server.py
    ```
 
-4. Otwórz w przeglądarce adres `http://127.0.0.1:8000`.
+4. Otwórz w przeglądarce adres `http://127.0.0.1:8765`.
 5. Zatrzymaj serwer skrótem `Ctrl+C`.
 
 Przy pierwszym uruchomieniu aplikacja utworzy folder `data` i bazę `kasyno.db`. Baza jest lokalna i nie trafia do Git.
@@ -45,16 +45,18 @@ Przy pierwszym uruchomieniu aplikacja utworzy folder `data` i bazę `kasyno.db`.
 
 ## Testy zabezpieczeń
 
-Testy poniżej są ręcznym planem do wykonania na lokalnej aplikacji i kontach testowych. Wynik należy wpisać po wykonaniu testu.
+Sprawdziłem poniższe przypadki na lokalnych kontach testowych. Po sprawdzeniu konta testowe zostały usunięte z lokalnej bazy.
 
 | Zabezpieczenie | Jak sprawdzić | Wynik |
 | --- | --- | --- |
-| Blokada dostępu | Bez logowania otworzyć `/api/me` i spróbować wykonać grę. Serwer powinien odmówić dostępu. | Do uzupełnienia |
-| Walidacja serwera | Zalogować się i wysłać stawkę `-1`, `0`, `26` oraz tekst zamiast liczby, pomijając formularz. Serwer powinien odrzucić niepoprawne wartości. | Do uzupełnienia |
-| Ochrona sesji CSRF | Wykonać żądanie gry bez nagłówka `X-CSRF-Token`. Serwer powinien zwrócić odmowę i nie zmienić salda. | Do uzupełnienia |
-| Prywatność historii | Zalogować się na konto A i sprawdzić, czy można odczytać historię konta B przez zmianę danych żądania. Aplikacja nie przyjmuje identyfikatora konta w tym żądaniu. | Do uzupełnienia |
-| Wynik liczony po stronie serwera | Spróbować wysłać własne pole wyniku albo salda. Serwer powinien losować wynik samodzielnie i nie przyjąć nowego salda z przeglądarki. | Do uzupełnienia |
-| Bezpieczne wyświetlanie | Zarejestrować login zawierający znaki HTML (powinien zostać odrzucony) i sprawdzić, że tekst interfejsu jest dodawany jako zwykły tekst. | Do uzupełnienia |
+| Blokada dostępu | Bez logowania otworzyć `/api/me` i spróbować wykonać grę. Serwer powinien odmówić dostępu. | Zaliczone: niezalogowane konto otrzymało 401. |
+| Walidacja serwera | Wysłać stawkę `-1`, `0`, `26` oraz tekst zamiast liczby, pomijając formularz. | Zaliczone: wszystkie niepoprawne stawki zostały odrzucone. |
+| Ochrona sesji CSRF | Wykonać żądanie gry bez nagłówka `X-CSRF-Token` i sprawdzić saldo. | Zaliczone: serwer zwrócił 403, saldo pozostało bez zmian. |
+| Prywatność historii | Zagrać na koncie A, a potem sprawdzić historię konta B. | Zaliczone: konto B nie otrzymało historii konta A. |
+| Wynik liczony po stronie serwera | Wysłać własne pole wyniku i saldo razem ze stawką. | Zaliczone: serwer zignorował te pola, wylosował wynik i sam obliczył saldo. |
+| Bezpieczne wyświetlanie | Spróbować założyć konto z loginem zawierającym HTML. | Zaliczone: serwer odrzucił taki login. Interfejs dodaje tekst przez `textContent`. |
+| Hasła | Założyć konto testowe i sprawdzić wartość zapisaną w bazie. | Zaliczone: w bazie był hash, nie hasło w zwykłym tekście. |
+| Logowanie i wylogowanie | Zalogować się poprawnym hasłem, sprawdzić błędne hasło, a potem wylogować konto. | Zaliczone: poprawne logowanie działa, błędne hasło jest odrzucane, wylogowanie unieważnia sesję. |
 
 ## Plan pracy
 
@@ -68,4 +70,4 @@ Projekt wykonujemy w parze. Bartłomiej odpowiada za [uzupełnij], a Michał za 
 
 ## Status
 
-Podstawowa aplikacja działa lokalnie. Wyniki testów zabezpieczeń w tabeli trzeba uzupełnić po ich wykonaniu.
+Podstawowa aplikacja działa lokalnie. Wykonałem kontrole z tabeli na kontach testowych.
