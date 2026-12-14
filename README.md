@@ -1,72 +1,71 @@
 # Tokenowe Kasyno
 
-**Autor:** Bartłomiej Andrzejewski, Michał Gajewski  
+**Autorzy:** Bartłomiej Andrzejewski, Michał Gajewski  
 **Przedmiot:** Technologie webowe – projekt semestralny
 
-## Cel aplikacji
+## O projekcie
 
-Aplikacja jest dla osób, które chcą sprawdzić proste gry losowe w bezpiecznym, demonstracyjnym środowisku. Rozwiązuje problem braku jednego miejsca, w którym można zobaczyć saldo tokenów, wybrać grę i sprawdzić historię rozgrywek. Przykład użycia: użytkownik loguje się, wybiera ruletkę, stawia określoną liczbę tokenów, a po zakończeniu rundy widzi wynik i zaktualizowane saldo.
+To prosta aplikacja szkolna, w której można zagrać w rzut kostką za wirtualne tokeny. Tokeny nie są pieniędzmi: nie można ich kupić, sprzedać ani wymienić na prawdziwą nagrodę. Każde nowe konto dostaje 100 tokenów testowych.
 
-## Planowane funkcje
+Użytkownik może założyć konto, zalogować się, sprawdzić saldo, zagrać i zobaczyć swoje ostatnie rundy. Przy stawce od 1 do 25 tokenów wygrana jest wtedy, gdy kostka pokaże 6. W takim przypadku konto otrzymuje 5 razy stawkę, razem ze zwrotem postawionych tokenów.
 
-1. Użytkownik zakłada konto i loguje się.
-2. Użytkownik widzi swoje saldo tokenów i historię rozgrywek.
-3. Użytkownik wybiera grę, wpisuje stawkę w tokenach i rozpoczyna rundę.
-4. Aplikacja losuje wynik po stronie serwera i aktualizuje saldo.
-5. Użytkownik może sprawdzić zasady każdej gry.
-6. Administrator może zarządzać kontami testowymi lub przyznawać tokeny demonstracyjne.
+## Technologie
 
-Saldo początkowe będzie testowe. Użytkownik nie będzie mógł samodzielnie przesłać wyniku gry ani ustawić sobie dowolnego salda.
+- Python 3 – serwer i obsługa żądań.
+- SQLite – lokalna baza kont, sesji i historii gry.
+- HTML, CSS i JavaScript – prosty interfejs.
 
-## Technologie i dane
-
-- **Interfejs:** React i CSS.
-- **Serwer:** Node.js z Express.
-- **Baza danych:** SQLite na potrzeby projektu szkolnego.
-- **Dane:** konta, bezpiecznie zapisane hashe haseł, saldo tokenów oraz historia gier.
-- **Obsługa danych:** serwer będzie sprawdzał uprawnienia, poprawność danych i wynik rundy, a potem zapisywał zmiany w bazie.
-
-Technologie są propozycją na etap planowania. Mogą zostać dopasowane po konsultacji z nauczycielem.
-
-## Zagrożenia i zabezpieczenia
-
-| Zagrożenie | Planowane zabezpieczenie |
-| --- | --- |
-| Użytkownik próbuje zmienić saldo albo wynik, wysyłając własne dane do serwera. | Wynik losuje serwer. Serwer sam oblicza zmianę salda i nie przyjmuje salda ani wyniku od przeglądarki. |
-| Użytkownik próbuje odczytać historię innego konta przez zmianę identyfikatora. | Serwer sprawdza, czy żądane dane należą do zalogowanego użytkownika. |
-| Ktoś wpisuje stawkę ujemną, zerową, tekst zamiast liczby albo większą niż saldo. | Walidacja po stronie serwera: dozwolona liczba całkowita i limit do dostępnego salda. |
-| Użytkownik wpisuje kod HTML lub skrypt w polu tekstowym. | Dane są wyświetlane jako zwykły tekst, a serwer sprawdza ich długość i format. |
-| Zwykły użytkownik próbuje wywołać funkcję administratora. | Serwer sprawdza rolę konta przy każdej operacji administracyjnej. Ukrycie przycisku w interfejsie nie będzie jedyną ochroną. |
-| Hasła lub klucze trafiają przypadkiem do repozytorium. | Hasła będą przechowywane jako hashe, a sekrety i lokalne pliki konfiguracyjne zostaną wykluczone z Git. |
-
-## Planowane testy zabezpieczeń
-
-Testy wykonam na własnych kontach i danych testowych, gdy aplikacja będzie gotowa. Na razie są to plany, a nie wyniki wykonanych testów.
-
-| Zabezpieczenie | Test | Wynik |
-| --- | --- | --- |
-| Kontrola dostępu do danych | Z konta A spróbuję odczytać lub zmienić historię konta B przez zmianę identyfikatora żądania. | Do uzupełnienia po teście. |
-| Walidacja po stronie serwera | Wyślę stawkę ujemną, tekst zamiast liczby oraz stawkę większą od salda, pomijając formularz. | Do uzupełnienia po teście. |
-| Bezpieczne wyświetlanie treści | W polu tekstowym wpiszę `<b>Próba</b>` i sprawdzę, czy znaczniki pokażą się dosłownie. | Do uzupełnienia po teście. |
-| Ochrona administratora | Zwykłym kontem spróbuję wysłać żądanie przyznania tokenów. | Do uzupełnienia po teście. |
-| Wynik i saldo liczone przez serwer | Spróbuję wysłać z przeglądarki własny wynik albo saldo. | Do uzupełnienia po teście. |
-
-## Plan pracy
-
-1. Przygotowanie repozytorium, opisu projektu i makiet ekranów.
-2. Utworzenie struktury aplikacji oraz połączenie interfejsu z serwerem.
-3. Rejestracja, logowanie i zapis kont testowych.
-4. Pierwszy działający scenariusz gry od rozpoczęcia rundy do zapisania wyniku i salda.
-5. Dodanie pozostałych gier, historii oraz panelu administratora.
-6. Dodanie zabezpieczeń i testów z tabeli.
-7. Sprawdzenie instrukcji uruchomienia, uzupełnienie wyników testów i przygotowanie prezentacji.
-
-Projekt wykonuję samodzielnie. Jeśli dołączy druga osoba, dopiszemy tutaj jej imię oraz podział zadań.
+Aplikacja używa standardowych modułów Pythona, więc nie trzeba instalować dodatkowych pakietów.
 
 ## Uruchomienie
 
-Aplikacja nie została jeszcze zaimplementowana, więc instrukcja uruchomienia zostanie dodana po przygotowaniu kodu. Nie należy dodawać prawdziwych haseł, kluczy ani danych prywatnych do repozytorium.
+1. Zainstaluj Python 3.10 lub nowszy.
+2. Sklonuj repozytorium i przejdź w terminalu do jego folderu.
+3. Uruchom:
 
-## Status projektu
+   ```powershell
+   python server.py
+   ```
 
-Na tym etapie repozytorium zawiera opis pomysłu i plan. Kod aplikacji oraz wyniki testów zabezpieczeń zostaną dodane w kolejnych etapach.
+4. Otwórz w przeglądarce adres `http://127.0.0.1:8000`.
+5. Zatrzymaj serwer skrótem `Ctrl+C`.
+
+Przy pierwszym uruchomieniu aplikacja utworzy folder `data` i bazę `kasyno.db`. Baza jest lokalna i nie trafia do Git.
+
+## Zabezpieczenia
+
+- Hasła są zapisywane jako hashe PBKDF2-HMAC-SHA256 z osobną, losową solą. Hasło nie jest przechowywane w bazie jako zwykły tekst.
+- Serwer sprawdza login, długość hasła i stawkę. Sama walidacja w formularzu nie wystarcza do obejścia tych kontroli.
+- Podstrona gry i historia wymagają zalogowanej sesji. Losowy identyfikator sesji jest przechowywany w ciasteczku `HttpOnly` i w bazie zapisywany jako hash.
+- Zmiany wymagają tokenu CSRF przypisanego do sesji. Ciasteczko sesji ma ustawienia `SameSite=Strict` i `HttpOnly`.
+- Wynik losuje serwer, a saldo wylicza i zapisuje serwer w transakcji. Przeglądarka nie wysyła wyniku ani nowego salda.
+- Historia jest pobierana tylko dla zalogowanego konta. Zapytania do bazy korzystają z parametrów, a tekst z interfejsu jest dodawany jako zwykły tekst.
+- Serwer działa domyślnie tylko na `127.0.0.1`. To wersja do uruchomienia lokalnie, a nie gotowa usługa internetowa.
+- Hasła, baza danych i lokalne pliki konfiguracyjne są wykluczone z repozytorium.
+
+## Testy zabezpieczeń
+
+Testy poniżej są ręcznym planem do wykonania na lokalnej aplikacji i kontach testowych. Wynik należy wpisać po wykonaniu testu.
+
+| Zabezpieczenie | Jak sprawdzić | Wynik |
+| --- | --- | --- |
+| Blokada dostępu | Bez logowania otworzyć `/api/me` i spróbować wykonać grę. Serwer powinien odmówić dostępu. | Do uzupełnienia |
+| Walidacja serwera | Zalogować się i wysłać stawkę `-1`, `0`, `26` oraz tekst zamiast liczby, pomijając formularz. Serwer powinien odrzucić niepoprawne wartości. | Do uzupełnienia |
+| Ochrona sesji CSRF | Wykonać żądanie gry bez nagłówka `X-CSRF-Token`. Serwer powinien zwrócić odmowę i nie zmienić salda. | Do uzupełnienia |
+| Prywatność historii | Zalogować się na konto A i sprawdzić, czy można odczytać historię konta B przez zmianę danych żądania. Aplikacja nie przyjmuje identyfikatora konta w tym żądaniu. | Do uzupełnienia |
+| Wynik liczony po stronie serwera | Spróbować wysłać własne pole wyniku albo salda. Serwer powinien losować wynik samodzielnie i nie przyjąć nowego salda z przeglądarki. | Do uzupełnienia |
+| Bezpieczne wyświetlanie | Zarejestrować login zawierający znaki HTML (powinien zostać odrzucony) i sprawdzić, że tekst interfejsu jest dodawany jako zwykły tekst. | Do uzupełnienia |
+
+## Plan pracy
+
+1. Przygotować repozytorium i opisać pomysł.
+2. Dodać rejestrację, logowanie i sesje.
+3. Dodać grę, saldo tokenów i historię rund.
+4. Sprawdzić walidację, dostęp do danych i pozostałe zabezpieczenia.
+5. Uzupełnić wyniki testów i przygotować prezentację.
+
+Projekt wykonujemy w parze. Bartłomiej odpowiada za [uzupełnij], a Michał za [uzupełnij].
+
+## Status
+
+Podstawowa aplikacja działa lokalnie. Wyniki testów zabezpieczeń w tabeli trzeba uzupełnić po ich wykonaniu.
