@@ -3,10 +3,6 @@
 **Autor:** Bartłomiej Andrzejewski, Michał Gajewski  
 **Przedmiot:** Technologie webowe – projekt semestralny
 
-## Pomysł na projekt
-
-Chcę przygotować prostą aplikację kasyna, w której można zagrać w gry losowe za wirtualne tokeny. Tokeny nie są pieniędzmi: nie można ich kupić, sprzedać ani wymienić na prawdziwą nagrodę. Projekt ma charakter edukacyjny i służy do ćwiczenia tworzenia bezpiecznej aplikacji webowej.
-
 ## Cel aplikacji
 
 Aplikacja jest dla osób, które chcą sprawdzić proste gry losowe w bezpiecznym, demonstracyjnym środowisku. Rozwiązuje problem braku jednego miejsca, w którym można zobaczyć saldo tokenów, wybrać grę i sprawdzić historię rozgrywek. Przykład użycia: użytkownik loguje się, wybiera ruletkę, stawia określoną liczbę tokenów, a po zakończeniu rundy widzi wynik i zaktualizowane saldo.
