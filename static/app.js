@@ -86,7 +86,7 @@ for (const [formId, route] of [["login-form", "/api/login"], ["register-form", "
         password: fields.get("password"),
       });
       form.reset();
-      showGame(account);
+      showGame(account, account.history || []);
     } catch (error) {
       showMessage(authMessage, error.message, true);
     }

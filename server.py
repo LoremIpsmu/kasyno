@@ -256,11 +256,21 @@ class AppHandler(BaseHTTPRequestHandler):
             return
         with connect_db() as db:
             user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+            history = db.execute(
+                "SELECT bet, roll, delta, balance_after, created_at FROM games "
+                "WHERE user_id = ? ORDER BY id DESC LIMIT 10",
+                (user["id"],),
+            ).fetchall() if user else []
         if not user or not hmac.compare_digest(hash_password(password, bytes.fromhex(user["salt"])), user["password_hash"]):
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Niepoprawny login lub hasło."})
             return
         token, csrf = self.create_session(user["id"])
-        self.send_json(HTTPStatus.OK, {"username": user["username"], "balance": user["balance"], "csrfToken": csrf}, {
+        self.send_json(HTTPStatus.OK, {
+            "username": user["username"],
+            "balance": user["balance"],
+            "csrfToken": csrf,
+            "history": [dict(row) for row in history],
+        }, {
             "Set-Cookie": f"kasyno_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_MAX_AGE}"
         })
 
