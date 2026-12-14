@@ -66,8 +66,6 @@ Sprawdziłem poniższe przypadki na lokalnych kontach testowych. Po sprawdzeniu 
 4. Sprawdzić walidację, dostęp do danych i pozostałe zabezpieczenia.
 5. Uzupełnić wyniki testów i przygotować prezentację.
 
-Projekt wykonujemy w parze. Bartłomiej odpowiada za [uzupełnij], a Michał za [uzupełnij].
-
 ## Status
 
 Podstawowa aplikacja działa lokalnie. Wykonałem kontrole z tabeli na kontach testowych.
