@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Prosta gra edukacyjna za wirtualne tokeny.">
+  <title>Kasyno tokenowe</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Kasyno tokenowe</h1>
+    <p>Prosta gra demonstracyjna. Tokeny nie są prawdziwymi pieniędzmi.</p>
+  </header>
+
+  <main>
+    <section id="auth-view" class="card">
+      <div class="tabs" role="tablist" aria-label="Logowanie i rejestracja">
+        <button id="show-login" class="tab active" type="button">Logowanie</button>
+        <button id="show-register" class="tab" type="button">Rejestracja</button>
+      </div>
+
+      <form id="login-form">
+        <h2>Zaloguj się</h2>
+        <label for="login-username">Login</label>
+        <input id="login-username" name="username" autocomplete="username" minlength="3" maxlength="24" required pattern="[A-Za-z0-9_]+">
+        <label for="login-password">Hasło</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required>
+        <button type="submit">Zaloguj</button>
+      </form>
+
+      <form id="register-form" hidden>
+        <h2>Załóż konto</h2>
+        <label for="register-username">Login (3–24 znaki: litery, cyfry lub _)</label>
+        <input id="register-username" name="username" autocomplete="username" minlength="3" maxlength="24" required pattern="[A-Za-z0-9_]+">
+        <label for="register-password">Hasło (co najmniej 10 znaków)</label>
+        <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+        <button type="submit">Utwórz konto</button>
+      </form>
+      <p id="auth-message" class="message" aria-live="polite"></p>
+    </section>
+
+    <section id="game-view" hidden>
+      <div class="account card">
+        <p>Zalogowano jako <strong id="username"></strong></p>
+        <p>Saldo: <strong id="balance">0</strong> tokenów</p>
+        <button id="logout" class="secondary" type="button">Wyloguj</button>
+      </div>
+
+      <section class="card">
+        <h2>Rzut kostką</h2>
+        <p>Wybierz stawkę od 1 do 25 tokenów. Jeśli wypadnie 6, wygrywasz 5 razy stawkę (w tym zwrot stawki).</p>
+        <form id="game-form">
+          <label for="bet">Stawka w tokenach</label>
+          <input id="bet" name="bet" type="number" min="1" max="25" step="1" value="1" required>
+          <button type="submit">Rzuć kostką</button>
+        </form>
+        <p id="game-message" class="message" aria-live="polite"></p>
+      </section>
+
+      <section class="card">
+        <h2>Ostatnie rundy</h2>
+        <ul id="history"><li>Brak rozegranych rund.</li></ul>
+      </section>
+    </section>
+  </main>
+  <footer><p>Projekt szkolny. Brak płatności, zakupów i wymiany tokenów na nagrody.</p></footer>
+</body>
+</html>
