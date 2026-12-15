@@ -1,4 +1,4 @@
-# Tokenowe Kasyno
+# Kasyno
 
 **Autorzy:** Bartłomiej Andrzejewski, Michał Gajewski  
 **Przedmiot:** Technologie webowe – projekt semestralny
