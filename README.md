@@ -32,6 +32,19 @@ Aplikacja używa standardowych modułów Pythona, więc nie trzeba instalować d
 
 Przy pierwszym uruchomieniu aplikacja utworzy folder `data` i bazę `kasyno.db`. Baza jest lokalna i nie trafia do Git.
 
+## Środowisko testowe
+
+Aby uruchomić pustą bazę do testów i nie używać własnych danych, ustaw w PowerShell:
+
+```powershell
+$env:KASINO_DB_PATH = "data\etap5-test.db"
+$env:KASINO_HOST = "127.0.0.1"
+$env:PORT = "8765"
+python server.py
+```
+
+Załóż testowe konto przez formularz rejestracji. Baza testowa jest wykluczona z Git tak samo jak pozostałe pliki `.db`. Domyślny adres serwera to `127.0.0.1`. Zmianę `KASINO_HOST` na adres dostępny z innych komputerów stosuj tylko w odizolowanej sieci wskazanej przez nauczyciela.
+
 ## Zabezpieczenia
 
 - Hasła są zapisywane jako hashe PBKDF2-HMAC-SHA256 z osobną, losową solą. Hasło nie jest przechowywane w bazie jako zwykły tekst.
@@ -40,9 +53,12 @@ Przy pierwszym uruchomieniu aplikacja utworzy folder `data` i bazę `kasyno.db`.
 - Zmiany wymagają tokenu CSRF przypisanego do sesji. Ciasteczko sesji ma ustawienia `SameSite=Strict` i `HttpOnly`.
 - Wynik losuje serwer, a saldo wylicza i zapisuje serwer w transakcji. Przeglądarka nie wysyła wyniku ani nowego salda.
 - Bonus jest przyznawany przez serwer zalogowanemu użytkownikowi. Serwer sprawdza przerwę 24 godzin i zapisuje saldo oraz historię bonusu w jednej transakcji.
+- Po pięciu nieudanych próbach z tego samego adresu i loginu logowanie jest blokowane na 15 minut.
 - Historia jest pobierana tylko dla zalogowanego konta. Zapytania do bazy korzystają z parametrów, a tekst z interfejsu jest dodawany jako zwykły tekst.
 - Serwer działa domyślnie tylko na `127.0.0.1`. To wersja do uruchomienia lokalnie, a nie gotowa usługa internetowa.
 - Hasła, baza danych i lokalne pliki konfiguracyjne są wykluczone z repozytorium.
+
+Szczegółowa lista zabezpieczeń i wyników ich sprawdzenia znajduje się w [SECURITY.md](SECURITY.md).
 
 ## Testy zabezpieczeń
 

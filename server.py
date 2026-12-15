@@ -20,10 +20,13 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 DATA = ROOT / "data"
-DB_PATH = DATA / "kasyno.db"
+DB_PATH = Path(os.environ.get("KASINO_DB_PATH", str(DATA / "kasyno.db")))
 PORT = int(os.environ.get("PORT", "8765"))
+HOST = os.environ.get("KASINO_HOST", "127.0.0.1")
 PBKDF2_ITERATIONS = 310_000
 SESSION_MAX_AGE = 60 * 60 * 24
+LOGIN_LIMIT = 5
+LOGIN_WINDOW = 15 * 60
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,24}$")
 MAX_BODY = 4_096
 
@@ -36,7 +39,7 @@ def connect_db() -> sqlite3.Connection:
 
 
 def initialize_db() -> None:
-    DATA.mkdir(exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with connect_db() as db:
         db.executescript(
             """
@@ -68,6 +71,12 @@ def initialize_db() -> None:
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 amount INTEGER NOT NULL CHECK (amount = 20),
                 claimed_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                attempt_key TEXT PRIMARY KEY,
+                failed_count INTEGER NOT NULL,
+                window_started_at INTEGER NOT NULL,
+                locked_until INTEGER NOT NULL DEFAULT 0
             );
             """
         )
@@ -101,6 +110,36 @@ def hash_password(password: str, salt: bytes) -> str:
 
 class AppHandler(BaseHTTPRequestHandler):
     server_version = "TokenoweKasyno/1.0"
+
+    def handle_one_request(self) -> None:
+        self.response_started = False
+        try:
+            super().handle_one_request()
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+        except Exception:
+            self.close_connection = True
+            self.log_error("Nieoczekiwany błąd podczas obsługi żądania.")
+            if not self.response_started:
+                try:
+                    self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "Wystąpił błąd serwera."})
+                except OSError:
+                    pass
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self.response_started = True
+        super().send_response(code, message)
+
+    def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
+        text = "Nie znaleziono strony." if code == HTTPStatus.NOT_FOUND else "Nie można obsłużyć żądania."
+        body = text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def log_message(self, fmt: str, *args: object) -> None:
         print(f"[{self.log_date_time_string()}] {fmt % args}")
@@ -177,6 +216,57 @@ class AppHandler(BaseHTTPRequestHandler):
                 (token_hash, user_id, csrf, int(time.time()) + SESSION_MAX_AGE),
             )
         return token, csrf
+
+    def login_attempt_key(self, username: str) -> str:
+        client_ip = self.client_address[0]
+        value = f"{client_ip}:{username.casefold()}".encode("utf-8")
+        return hashlib.sha256(value).hexdigest()
+
+    def login_lock_remaining(self, attempt_key: str) -> int:
+        now = int(time.time())
+        with connect_db() as db:
+            db.execute(
+                "DELETE FROM login_attempts WHERE "
+                "(locked_until > 0 AND locked_until <= ?) OR "
+                "(locked_until = 0 AND window_started_at <= ?)",
+                (now, now - LOGIN_WINDOW),
+            )
+            attempt = db.execute(
+                "SELECT locked_until FROM login_attempts WHERE attempt_key = ?",
+                (attempt_key,),
+            ).fetchone()
+        return max(0, attempt["locked_until"] - now) if attempt else 0
+
+    def record_failed_login(self, attempt_key: str) -> int:
+        now = int(time.time())
+        with connect_db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "DELETE FROM login_attempts WHERE "
+                "(locked_until > 0 AND locked_until <= ?) OR "
+                "(locked_until = 0 AND window_started_at <= ?)",
+                (now, now - LOGIN_WINDOW),
+            )
+            attempt = db.execute(
+                "SELECT failed_count, window_started_at, locked_until FROM login_attempts WHERE attempt_key = ?",
+                (attempt_key,),
+            ).fetchone()
+            if attempt and attempt["locked_until"] > now:
+                db.rollback()
+                return attempt["locked_until"] - now
+            failed_count = attempt["failed_count"] + 1 if attempt else 1
+            window_started_at = attempt["window_started_at"] if attempt else now
+            locked_until = now + LOGIN_WINDOW if failed_count >= LOGIN_LIMIT else 0
+            db.execute(
+                "INSERT INTO login_attempts(attempt_key, failed_count, window_started_at, locked_until) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT(attempt_key) DO UPDATE SET "
+                "failed_count = excluded.failed_count, "
+                "window_started_at = excluded.window_started_at, "
+                "locked_until = excluded.locked_until",
+                (attempt_key, failed_count, window_started_at, locked_until),
+            )
+            db.commit()
+        return max(0, locked_until - now)
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
@@ -289,8 +379,16 @@ class AppHandler(BaseHTTPRequestHandler):
     def login(self, data: dict[str, object]) -> None:
         username = data.get("username")
         password = data.get("password")
-        if not isinstance(username, str) or not isinstance(password, str) or len(username) > 24 or len(password) > 128:
+        if not isinstance(username, str) or not USERNAME_RE.fullmatch(username) or not isinstance(password, str) or not 10 <= len(password) <= 128:
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Wpisz poprawny login i hasło."})
+            return
+        attempt_key = self.login_attempt_key(username)
+        remaining = self.login_lock_remaining(attempt_key)
+        if remaining:
+            minutes = max(1, (remaining + 59) // 60)
+            self.send_json(HTTPStatus.TOO_MANY_REQUESTS, {
+                "error": f"Za dużo nieudanych prób. Spróbuj ponownie za {minutes} min."
+            })
             return
         with connect_db() as db:
             user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
@@ -300,9 +398,20 @@ class AppHandler(BaseHTTPRequestHandler):
                 (user["id"],),
             ).fetchall() if user else []
             bonus = get_bonus_data(db, user["id"]) if user else None
-        if not user or not hmac.compare_digest(hash_password(password, bytes.fromhex(user["salt"])), user["password_hash"]):
+        salt = bytes.fromhex(user["salt"]) if user else bytes(16)
+        password_hash = hash_password(password, salt)
+        if not user or not hmac.compare_digest(password_hash, user["password_hash"]):
+            remaining = self.record_failed_login(attempt_key)
+            if remaining:
+                minutes = max(1, (remaining + 59) // 60)
+                self.send_json(HTTPStatus.TOO_MANY_REQUESTS, {
+                    "error": f"Za dużo nieudanych prób. Spróbuj ponownie za {minutes} min."
+                })
+                return
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Niepoprawny login lub hasło."})
             return
+        with connect_db() as db:
+            db.execute("DELETE FROM login_attempts WHERE attempt_key = ?", (attempt_key,))
         token, csrf = self.create_session(user["id"])
         self.send_json(HTTPStatus.OK, {
             "username": user["username"],
@@ -377,6 +486,6 @@ class AppHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     initialize_db()
-    print(f"Kasyno tokenowe działa: http://127.0.0.1:{PORT}")
+    print(f"Kasyno tokenowe działa: http://{HOST}:{PORT}")
     print("Tokeny są wirtualne i nie mają wartości pieniężnej. Zatrzymaj serwer: Ctrl+C")
-    ThreadingHTTPServer(("127.0.0.1", PORT), AppHandler).serve_forever()
+    ThreadingHTTPServer((HOST, PORT), AppHandler).serve_forever()
