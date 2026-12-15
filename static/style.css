@@ -14,6 +14,7 @@ body { margin: 0; }
 .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
 button { border: 0; border-radius: 5px; background: #2457a7; color: white; padding: 10px 14px; cursor: pointer; font-size: 1rem; }
 button:hover { background: #19427f; }
+button:disabled { background: #8792a2; cursor: not-allowed; }
 button:focus-visible, input:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
 .tab { background: #e8edf5; color: #20242a; }
 .tab.active { background: #2457a7; color: white; }

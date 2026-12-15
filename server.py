@@ -63,8 +63,33 @@ def initialize_db() -> None:
                 balance_after INTEGER NOT NULL,
                 created_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS daily_bonuses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                amount INTEGER NOT NULL CHECK (amount = 20),
+                claimed_at INTEGER NOT NULL
+            );
             """
         )
+
+
+def get_bonus_data(db: sqlite3.Connection, user_id: int) -> dict[str, object]:
+    now = int(time.time())
+    last_claim = db.execute(
+        "SELECT claimed_at FROM daily_bonuses WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    next_claim_at = last_claim["claimed_at"] + 86_400 if last_claim else now
+    history = db.execute(
+        "SELECT amount, claimed_at FROM daily_bonuses WHERE user_id = ? ORDER BY id DESC LIMIT 10",
+        (user_id,),
+    ).fetchall()
+    return {
+        "amount": 20,
+        "canClaim": now >= next_claim_at,
+        "nextClaimAt": next_claim_at,
+        "history": [dict(row) for row in history],
+    }
 
 
 def hash_password(password: str, salt: bytes) -> str:
@@ -169,11 +194,13 @@ class AppHandler(BaseHTTPRequestHandler):
                     "WHERE user_id = ? ORDER BY id DESC LIMIT 10",
                     (session["id"],),
                 ).fetchall()
+                bonus = get_bonus_data(db, session["id"])
             self.send_json(HTTPStatus.OK, {
                 "username": session["username"],
                 "balance": session["balance"],
                 "csrfToken": session["csrf_token"],
                 "history": [dict(row) for row in history],
+                "bonus": bonus,
             })
             return
 
@@ -202,7 +229,7 @@ class AppHandler(BaseHTTPRequestHandler):
             self.register(data)
         elif path == "/api/login":
             self.login(data)
-        elif path in ("/api/logout", "/api/play"):
+        elif path in ("/api/logout", "/api/play", "/api/bonus"):
             session = self.current_session()
             if not session:
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Zaloguj się, aby kontynuować."})
@@ -218,7 +245,10 @@ class AppHandler(BaseHTTPRequestHandler):
                     "Set-Cookie": "kasyno_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
                 })
             else:
-                self.play(session, data)
+                if path == "/api/play":
+                    self.play(session, data)
+                else:
+                    self.claim_bonus(session)
         else:
             self.send_json(HTTPStatus.NOT_FOUND, {"error": "Nie znaleziono tej funkcji."})
 
@@ -244,7 +274,15 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_json(HTTPStatus.CONFLICT, {"error": "Ten login jest już zajęty."})
             return
         token, csrf = self.create_session(user_id)
-        self.send_json(HTTPStatus.CREATED, {"username": username, "balance": 100, "csrfToken": csrf}, {
+        with connect_db() as db:
+            bonus = get_bonus_data(db, user_id)
+        self.send_json(HTTPStatus.CREATED, {
+            "username": username,
+            "balance": 100,
+            "csrfToken": csrf,
+            "history": [],
+            "bonus": bonus,
+        }, {
             "Set-Cookie": f"kasyno_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_MAX_AGE}"
         })
 
@@ -261,6 +299,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 "WHERE user_id = ? ORDER BY id DESC LIMIT 10",
                 (user["id"],),
             ).fetchall() if user else []
+            bonus = get_bonus_data(db, user["id"]) if user else None
         if not user or not hmac.compare_digest(hash_password(password, bytes.fromhex(user["salt"])), user["password_hash"]):
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Niepoprawny login lub hasło."})
             return
@@ -270,6 +309,7 @@ class AppHandler(BaseHTTPRequestHandler):
             "balance": user["balance"],
             "csrfToken": csrf,
             "history": [dict(row) for row in history],
+            "bonus": bonus,
         }, {
             "Set-Cookie": f"kasyno_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_MAX_AGE}"
         })
@@ -301,6 +341,38 @@ class AppHandler(BaseHTTPRequestHandler):
             "delta": delta,
             "balance": new_balance,
         })
+
+    def claim_bonus(self, session: sqlite3.Row) -> None:
+        now = int(time.time())
+        with connect_db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            account = db.execute("SELECT balance FROM users WHERE id = ?", (session["id"],)).fetchone()
+            last_claim = db.execute(
+                "SELECT claimed_at FROM daily_bonuses WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+                (session["id"],),
+            ).fetchone()
+            next_claim_at = last_claim["claimed_at"] + 86_400 if last_claim else now
+            if not account:
+                db.rollback()
+                self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Nie znaleziono konta."})
+                return
+            if now < next_claim_at:
+                db.rollback()
+                remaining = next_claim_at - now
+                hours, remainder = divmod(remaining, 3_600)
+                minutes = remainder // 60
+                self.send_json(HTTPStatus.CONFLICT, {
+                    "error": f"Bonus można odebrać ponownie za {hours} godz. {minutes} min."
+                })
+                return
+            new_balance = account["balance"] + 20
+            db.execute("UPDATE users SET balance = ? WHERE id = ?", (new_balance, session["id"]))
+            db.execute(
+                "INSERT INTO daily_bonuses(user_id, amount, claimed_at) VALUES (?, 20, ?)",
+                (session["id"], now),
+            )
+            db.commit()
+        self.send_json(HTTPStatus.OK, {"balance": new_balance})
 
 
 if __name__ == "__main__":

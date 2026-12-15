@@ -5,6 +5,8 @@ const authView = document.querySelector("#auth-view");
 const gameView = document.querySelector("#game-view");
 const authMessage = document.querySelector("#auth-message");
 const gameMessage = document.querySelector("#game-message");
+const bonusMessage = document.querySelector("#bonus-message");
+let nextBonusAt = 0;
 
 function showMessage(element, message, isError = false) {
   element.textContent = message;
@@ -42,11 +44,49 @@ function displayHistory(history) {
   }
 }
 
-function showGame(account, history = []) {
+function displayBonus(bonus = { canClaim: true, history: [] }) {
+  const button = document.querySelector("#claim-bonus");
+  const list = document.querySelector("#bonus-history");
+  nextBonusAt = bonus.nextClaimAt;
+  button.disabled = !bonus.canClaim;
+  updateBonusTimer();
+  list.replaceChildren();
+  if (!bonus.history.length) {
+    const item = document.createElement("li");
+    item.textContent = "Brak odebranych bonusów.";
+    list.append(item);
+    return;
+  }
+  for (const claim of bonus.history) {
+    const item = document.createElement("li");
+    const date = new Date(claim.claimed_at * 1000).toLocaleString("pl-PL");
+    item.textContent = `+${claim.amount} tokenów · ${date}`;
+    list.append(item);
+  }
+}
+
+function updateBonusTimer() {
+  const button = document.querySelector("#claim-bonus");
+  if (!nextBonusAt) return;
+  const remaining = nextBonusAt - Math.floor(Date.now() / 1000);
+  if (remaining <= 0) {
+    button.disabled = false;
+    bonusMessage.textContent = "Możesz odebrać dzisiejszy bonus.";
+    return;
+  }
+  button.disabled = true;
+  const totalMinutes = Math.ceil(remaining / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  bonusMessage.textContent = `Kolejny bonus będzie dostępny za ${hours} godz. ${minutes} min.`;
+}
+
+function showGame(account, history = account.history || []) {
   csrfToken = account.csrfToken;
   document.querySelector("#username").textContent = account.username;
   document.querySelector("#balance").textContent = account.balance;
   displayHistory(history);
+  displayBonus(account.bonus);
   authView.hidden = true;
   gameView.hidden = false;
   authMessage.textContent = "";
@@ -120,6 +160,22 @@ document.querySelector("#game-form").addEventListener("submit", async (event) =>
   }
 });
 
+document.querySelector("#claim-bonus").addEventListener("click", async () => {
+  try {
+    await request("/api/bonus", {}, true);
+    const response = await fetch("/api/me", { credentials: "same-origin" });
+    if (!response.ok) throw new Error("Nie udało się odświeżyć konta.");
+    showGame(await response.json());
+    showMessage(bonusMessage, "Odebrano 20 tokenów.");
+  } catch (error) {
+    try {
+      const response = await fetch("/api/me", { credentials: "same-origin" });
+      if (response.ok) showGame(await response.json());
+    } catch {}
+    showMessage(bonusMessage, error.message, true);
+  }
+});
+
 async function restoreSession() {
   try {
     const response = await fetch("/api/me", { credentials: "same-origin" });
@@ -131,4 +187,5 @@ async function restoreSession() {
   }
 }
 
+window.setInterval(updateBonusTimer, 30_000);
 restoreSession();

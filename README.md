@@ -7,7 +7,7 @@
 
 To prosta aplikacja, w której można zagrać w rzut kostką za wirtualne tokeny. Tokeny nie są pieniędzmi: nie można ich kupić, sprzedać ani wymienić na prawdziwą nagrodę. Każde nowe konto dostaje 100 tokenów testowych.
 
-Użytkownik może założyć konto, zalogować się, sprawdzić saldo, zagrać i zobaczyć swoje ostatnie rundy. Przy stawce od 1 do 25 tokenów wygrana jest wtedy, gdy kostka pokaże 6. W takim przypadku konto otrzymuje 5 razy stawkę, razem ze zwrotem postawionych tokenów.
+Użytkownik może założyć konto, zalogować się, sprawdzić saldo, zagrać, odebrać bonus dzienny i zobaczyć historię rund oraz bonusów. Przy stawce od 1 do 25 tokenów wygrana jest wtedy, gdy kostka pokaże 6. W takim przypadku konto otrzymuje 5 razy stawkę, razem ze zwrotem postawionych tokenów. Bonus dzienny wynosi 20 tokenów i można go odebrać raz na 24 godziny.
 
 ## Technologie
 
@@ -39,6 +39,7 @@ Przy pierwszym uruchomieniu aplikacja utworzy folder `data` i bazę `kasyno.db`.
 - Podstrona gry i historia wymagają zalogowanej sesji. Losowy identyfikator sesji jest przechowywany w ciasteczku `HttpOnly` i w bazie zapisywany jako hash.
 - Zmiany wymagają tokenu CSRF przypisanego do sesji. Ciasteczko sesji ma ustawienia `SameSite=Strict` i `HttpOnly`.
 - Wynik losuje serwer, a saldo wylicza i zapisuje serwer w transakcji. Przeglądarka nie wysyła wyniku ani nowego salda.
+- Bonus jest przyznawany przez serwer zalogowanemu użytkownikowi. Serwer sprawdza przerwę 24 godzin i zapisuje saldo oraz historię bonusu w jednej transakcji.
 - Historia jest pobierana tylko dla zalogowanego konta. Zapytania do bazy korzystają z parametrów, a tekst z interfejsu jest dodawany jako zwykły tekst.
 - Serwer działa domyślnie tylko na `127.0.0.1`. To wersja do uruchomienia lokalnie, a nie gotowa usługa internetowa.
 - Hasła, baza danych i lokalne pliki konfiguracyjne są wykluczone z repozytorium.
